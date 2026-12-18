@@ -1,0 +1,8 @@
+# Issues that are announcements, jokes or collections, not problems waiting for a fix.
+# One per line: owner/repo#number
+request/request#3142
+zloirock/core-js#1179
+greatsuspender/thegreatsuspender#1263
+microsoft/TypeScript#14833
+liupan1890/aliyunpan#714
+oven-sh/bun#159

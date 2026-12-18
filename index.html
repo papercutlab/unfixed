@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Unfixed: a galaxy of problems still waiting for a fix</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2307080d'/%3E%3Cpath d='M16 3l3 10 10 3-10 3-3 10-3-10L3 16l10-3z' fill='%23ff9a62'/%3E%3C/svg%3E">
+<meta name="description" content="A galaxy of the most-wanted open GitHub issues. Green stars were solved recently.">
+<style>
+:root{color-scheme:dark;--bg:#07080d;--ink:#eceff6;--dim:#8d96a8;--line:#ffffff1c;--panel:#0e1119e8;--hot:#ff9a62;--ok:#5ff0b4}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.45 "Segoe UI",system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
+canvas.drag{cursor:grabbing}canvas.hit{cursor:pointer}
+header::before{content:'';position:absolute;inset:-60px -160px -70px -60px;z-index:-1;background:radial-gradient(closest-side,#07080df2 55%,#07080d00)}
+header{position:fixed;left:28px;top:22px;max-width:min(480px,calc(100vw - 56px));pointer-events:none}
+h1{font-size:42px;letter-spacing:-.03em;line-height:1}
+header p{color:var(--dim);margin-top:10px}
+header b{color:var(--ink);font-weight:600}
+.tools{display:flex;gap:8px;margin-top:16px;pointer-events:auto;flex-wrap:wrap}
+input,button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:8px 12px}
+input{width:210px}input::placeholder{color:var(--dim)}
+button{cursor:pointer}button:hover{border-color:#ffffff50}button[aria-pressed=true]{background:var(--ink);color:#0b0d13}
+:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+aside{position:fixed;right:20px;top:20px;bottom:20px;width:350px;background:var(--panel);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;overflow:hidden}
+aside h2{font-size:15px;font-weight:600;padding:16px 18px 10px}
+#list{overflow:auto;flex:1;padding:0 8px 8px;list-style:none}
+#list button{display:grid;grid-template-columns:52px 1fr;gap:10px;width:100%;text-align:left;background:none;border-color:transparent;padding:8px 10px}
+#list button:hover{background:#ffffff0d}
+.n{font-variant-numeric:tabular-nums;font-weight:600;color:var(--hot)}
+.ok .n,.by{color:var(--ok)}
+.t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.r{color:var(--dim);font-size:13px;overflow-wrap:anywhere}
+#card{border-bottom:1px solid var(--line);padding:18px;display:none}
+#card.on{display:block}
+#card h3{font-size:18px;line-height:1.3;margin:4px 0 12px;overflow-wrap:anywhere;max-height:8em;overflow:auto}
+#card dl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+#card dt{color:var(--dim);font-size:13px}#card dd{font-size:18px;font-weight:600}
+#card.ok a.go{background:var(--ok);color:#04150e}
+#card .by{margin:-4px 0 14px}#card .by a,footer a{color:inherit;pointer-events:auto}
+#card a.go{display:block;text-align:center;background:var(--hot);color:#1b0f08;font-weight:600;text-decoration:none;padding:10px;border-radius:9px}
+#tip{position:fixed;pointer-events:none;max-width:320px;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:8px 12px;display:none;z-index:3;overflow-wrap:anywhere}
+footer{background:#07080dcc;border-radius:9px;padding:6px 10px;margin-left:-10px;position:fixed;left:28px;bottom:20px;color:var(--dim);font-size:13px;pointer-events:none;max-width:calc(100vw - 430px)}
+.scale{display:inline-block;width:110px;height:7px;border-radius:4px;margin:0 8px;background:linear-gradient(90deg,#9cc4ff,#fff1d6,#ffb064,#ff5a3c)}
+@media(max-width:820px){aside{top:auto;left:10px;right:10px;bottom:10px;width:auto;height:42vh}footer{display:none}h1{font-size:32px}header{left:16px;top:16px}}
+</style></head><body>
+<canvas id="c" aria-label="Map of open GitHub issues. The list next to it has the same content."></canvas>
+<header><h1>Unfixed</h1><p id="sub"></p>
+<div class="tools"><input id="q" type="search" placeholder="Search project or problem" aria-label="Search project or problem">
+<button data-k="bug" aria-pressed="false">Bugs</button><button data-k="wish" aria-pressed="false">Wishes</button><button data-k="solved" aria-pressed="false">Solved</button></div></header>
+<aside><div id="card"></div><h2 id="lh"></h2><ul id="list"></ul></aside>
+<div id="tip"></div>
+<footer>Each star is one open issue. Size: 👍 votes. Color: waiting time<span class="scale"></span>new to 10+ years<br><span class="by">Green: solved in the last <span id="days"></span> days.</span> Drag to turn, scroll to zoom, click a star.<br><span id="upd"></span> · <a href="https://github.com/papercutlab/unfixed">How it works</a></footer>
+<script src="data.js"></script>
+<script>
+const D=window.UNFIXED,$=id=>document.getElementById(id),cv=$('c'),g=cv.getContext('2d');
+const now=new Date(D.date),YEAR=31557600000,fmt=n=>n.toLocaleString('en-US');
+let seed=7;const hash=x=>{let h=2166136261;for(let i=0;i<x.length;i++)h=Math.imul(h^x.charCodeAt(i),16777619);h^=h>>>15;h=Math.imul(h,2246822519);return(h^h>>>13)>>>0};
+const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+const gauss=()=>(rnd()+rnd()+rnd()+rnd()-2)/1.15;
+const lang={};D.repos.forEach(r=>lang[r[0]]={stars:r[1],lang:r[2]});
+const star=(a,done)=>({repo:a[0],num:a[1],title:a[2],up:a[3],com:a[4],made:a[5],kind:a[6],done:done?a[7]:null,who:done?a[8]:'',fix:done?a[9]:'',
+  age:((done?new Date(a[7]):now)-new Date(a[5]))/YEAR,low:(a[0]+' '+a[2]+(done?' '+a[8]:'')).toLowerCase()});
+const O=D.issues.map(a=>star(a)),F=D.solved.map(a=>star(a,true)),S=O.concat(F);
+// projects along four spiral arms, the most wanted ones in the middle
+const P={};S.forEach(s=>{(P[s.repo]=P[s.repo]||{name:s.repo,sum:0,items:[]}).items.push(s);P[s.repo].sum+=s.up});
+const repos=Object.values(P).sort((a,b)=>b.sum-a.sum);
+let mass=0;repos.forEach((p,i)=>{const t=Math.sqrt((mass+p.items.length/2)/S.length),R=40+t*960;mass+=p.items.length;seed=hash(p.name);const a=(hash(p.name+'#')%4)*Math.PI/2+t*5.2+gauss()*.22;
+  p.x=Math.cos(a)*R+gauss()*30;p.z=Math.sin(a)*R+gauss()*30;p.y=gauss()*(70*(1-t)+14);
+  const w=7+Math.sqrt(p.items.length)*8;p.items.forEach(s=>{seed=hash(s.repo+s.num);s.x=p.x+gauss()*w;s.y=p.y+gauss()*w*.6;s.z=p.z+gauss()*w})});
+// star pictures by age, drawn once
+const stops=[[0,[156,196,255]],[3,[255,241,214]],[6,[255,176,100]],[10,[255,90,60]]];
+const color=y=>{for(let i=1;i<stops.length;i++)if(y<=stops[i][0]){const[a,c]=stops[i-1],[b,d]=stops[i],t=(y-a)/(b-a);return c.map((v,k)=>Math.round(v+(d[k]-v)*t))}return stops[3][1]};
+const sprites=[...Array(11)].map((_,y)=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),k=color(y).join(),r=x.createRadialGradient(32,32,0,32,32,32);
+  r.addColorStop(0,'#fff');r.addColorStop(.13,`rgba(${k},1)`);r.addColorStop(.32,`rgba(${k},.28)`);r.addColorStop(1,`rgba(${k},0)`);x.fillStyle=r;x.fillRect(0,0,64,64);return c});
+const glow=(()=>{const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d'),r=x.createRadialGradient(48,48,0,48,48,48);
+  r.addColorStop(0,'#fff');r.addColorStop(.1,'rgba(120,255,200,1)');r.addColorStop(.3,'rgba(70,235,165,.35)');r.addColorStop(1,'rgba(60,230,160,0)');x.fillStyle=r;x.fillRect(0,0,96,96);
+  x.strokeStyle='rgba(150,255,212,.55)';x.lineWidth=2;x.beginPath();x.moveTo(48,6);x.lineTo(48,90);x.moveTo(6,48);x.lineTo(90,48);x.stroke();return c})();
+let clock=()=>performance.now();
+let W,H,dpr,yaw=.4,pitch=.62,zoom=1,tz=1,cx=0,cy=0,cz=0,goal=null,hover=null,sel=null,kind=null,term='',shown=S,drag=null,idle=0,dirty=true;
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function size(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;dirty=true}
+addEventListener('resize',size);size();
+let fade=1,mid=()=>W>820?[(W-370)/2,H/2+30]:[W/2,H*.34];
+function project(o,f){const x=o.x-cx,y=o.y-cy,z=o.z-cz,X=x*f.c+z*f.s,Z=-x*f.s+z*f.c,Y=y*f.d-Z*f.e,Q=y*f.e+Z*f.d+f.dist;
+  if(Q<20)return false;o.k=f.F/Q;o.sx=f.mx+X*o.k;o.sy=f.my+Y*o.k;return true}
+function frame(){
+  if(goal){const e=.12;cx+=(goal.x-cx)*e;cy+=(goal.y-cy)*e;cz+=(goal.z-cz)*e;if(Math.hypot(goal.x-cx,goal.y-cy,goal.z-cz)<.3)goal=null;dirty=true}
+  if(Math.abs(tz-zoom)>.001){zoom+=(tz-zoom)*.14;dirty=true}
+  if(!drag&&!still&&!sel&&!hover&&performance.now()-idle>2500){yaw+=.0007;dirty=true}
+  if(dirty){dirty=false;draw()}
+  requestAnimationFrame(frame)}
+function draw(){
+  const[mx,my]=mid(),f={c:Math.cos(yaw),s:Math.sin(yaw),d:Math.cos(pitch),e:Math.sin(pitch),dist:1500/zoom,F:Math.min(W,H)*.95,mx,my};
+  g.setTransform(dpr,0,0,dpr,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;g.fillStyle='#07080d';g.fillRect(0,0,W,H);
+  g.globalCompositeOperation='lighter';
+  const tick=still?0:clock()/900;
+  for(const s of shown){s.vis=project(s,f);if(!s.vis||s.sx<-60||s.sy<-60||s.sx>W+60||s.sy>H+60){s.vis=false;continue}
+    s.rad=Math.max(2,Math.min(60,Math.sqrt(s.up)*.6*Math.pow(s.k,.75)));g.globalAlpha=Math.min(.9,.35+s.k*.35)*fade;
+    if(s.done){const q=Math.max(7,s.rad*1.5)*(1+.22*Math.sin(tick+s.num));g.globalAlpha=.95;g.drawImage(glow,s.sx-q,s.sy-q,q*2,q*2);continue}
+    g.drawImage(sprites[Math.min(10,Math.round(s.age))],s.sx-s.rad,s.sy-s.rad,s.rad*2,s.rad*2)}
+  g.globalCompositeOperation='source-over';g.textAlign='center';
+  const boxes=[],max=Math.round(10+zoom*12);let n=0;
+  for(const p of repos){if(n>=max)break;if(!p.on||!project(p,f)||p.sx<0||p.sx>W||p.sy<0||p.sy>H)continue;
+    const label=p.name.split('/')[1];g.font='600 13px "Segoe UI",system-ui,sans-serif';const w=g.measureText(label).width+10,y=p.sy+16+12*p.k,b=[p.sx-w/2,y-13,w,18];
+    if(boxes.some(q=>b[0]<q[0]+q[2]&&q[0]<b[0]+b[2]&&b[1]<q[1]+q[3]&&q[1]<b[1]+b[3]))continue;boxes.push(b);n++;
+    g.globalAlpha=.85;g.lineWidth=3;g.strokeStyle='#07080d';g.strokeText(label,p.sx,y);g.fillStyle='#dfe4ee';g.fillText(label,p.sx,y)}
+  g.globalAlpha=1;for(const s of[hover,sel])if(s&&s.vis){g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();g.arc(s.sx,s.sy,Math.max(9,s.rad*.5),0,7);g.stroke()}
+}
+function pick(x,y){let b=null,bd=1e9;for(const s of shown){if(!s.vis)continue;const d=Math.hypot(s.sx-x,s.sy-y);if(d<Math.max(9,s.rad*.4)&&d<bd){bd=d;b=s}}return b}
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const age=s=>s.age<1?Math.max(1,Math.round(s.age*12))+' months':s.age.toFixed(1)+' years';
+function open(s,fly){sel=s;const c=$('card');c.replaceChildren();c.className=s?'on'+(s.done?' ok':''):'';dirty=true;if(!s){history.replaceState(null,'',location.pathname+location.search);return}
+  c.append(el('div','r',s.repo+(lang[s.repo].lang?' · '+lang[s.repo].lang:'')),el('h3','',s.title));
+  const dl=el('dl');[['Votes',fmt(s.up)],[s.done?'Solved after':'Waiting',age(s)],['Comments',fmt(s.com)],['Project stars',fmt(lang[s.repo].stars)]].forEach(([a,b])=>{const d=el('div');d.append(el('dt','',a),el('dd','',b));dl.append(d)});
+  const a=el('a','','Open on GitHub');a.href='https://github.com/'+s.repo+'/issues/'+s.num;a.target='_blank';a.rel='noopener';a.className='go';c.append(dl);
+  if(s.done){const b=el('p','by');b.append('Solved '+s.done);if(s.who){const u=el('a','',s.who);u.href='https://github.com/'+encodeURIComponent(s.who);u.target='_blank';u.rel='noopener';b.append(' by ',u)}if(s.fix){const u=el('a','','see the fix');u.href=s.fix;u.target='_blank';u.rel='noopener';b.append(' · ',u)}c.append(b)}
+  c.append(a);history.replaceState(null,'','#'+s.repo+'/'+s.num);
+  if(fly){goal={x:s.x,y:s.y,z:s.z};tz=Math.max(tz,3.2)}}
+function apply(){shown=S.filter(s=>(!kind||(kind==='solved'?s.done:!s.done&&s.kind===kind))&&(!term||s.low.includes(term)));
+  const on=new Set(shown.map(s=>s.repo));repos.forEach(p=>p.on=on.has(p.name));
+  if(sel&&!shown.includes(sel))open(null);hover=null;
+  const rows=kind||term?shown:O;$('list').className=kind==='solved'?'ok':'';
+  $('lh').textContent=shown.length?(term||kind?kind==='solved'?fmt(shown.length)+' solved, newest first':fmt(shown.length)+(shown.length===1?' match':' matches, most wanted first'):'Most wanted fixes'):'Nothing matches. Try another word.';
+  $('list').replaceChildren(...(kind==='solved'?rows:[...rows].sort((a,b)=>b.up-a.up)).slice(0,100).map(s=>{const li=el('li'),b=el('button'),d=el('div');d.append(el('div','t',s.title),el('div','r',s.repo+' · '+(s.done?'solved '+s.done+(s.who?' by '+s.who:''):age(s))));b.append(el('span','n',fmt(s.up)),d);b.onclick=()=>open(s,true);li.append(b);return li}));$('list').scrollTop=0;dirty=true}
+$('sub').innerHTML='';{const years=O.reduce((a,s)=>a+s.age,0),p=$('sub');p.append(el('b','',fmt(O.length)),' open bugs and wishes in ',el('b','',fmt(new Set(O.map(s=>s.repo)).size)),' projects. Together they have waited ',el('b','',fmt(Math.round(years))+' years'),' for a fix. ',el('span','by',fmt(F.length)+' were solved in the last '+D.days+' days.'));$('days').textContent=D.days;$('upd').textContent='Data from '+D.date}
+$('q').oninput=e=>{term=e.target.value.trim().toLowerCase();apply()};
+document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{kind=kind===b.dataset.k?null:b.dataset.k;document.querySelectorAll('[data-k]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===kind));apply()});
+const pts=new Map();let pinch=0;
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,e);drag={x:e.clientX,y:e.clientY,m:0};idle=performance.now();$('tip').style.display='none'};
+cv.onpointermove=e=>{idle=performance.now();
+  if(drag&&pts.has(e.pointerId)){pts.set(e.pointerId,e);
+    if(pts.size===2){const[a,b]=[...pts.values()],d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);if(pinch)tz=Math.max(.5,Math.min(14,tz*d/pinch));pinch=d;drag.m=99;return}
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.m+=Math.abs(dx)+Math.abs(dy);yaw-=dx*.004;pitch=Math.max(.05,Math.min(1.5,pitch+dy*.004));drag.x=e.clientX;drag.y=e.clientY;cv.className='drag';dirty=true;return}
+  const h=pick(e.clientX,e.clientY);if(h!==hover){hover=h;dirty=true}cv.className=h?'hit':'';const t=$('tip');
+  if(h){t.replaceChildren(el('div','',h.title),el('div','r',h.repo+' · '+fmt(h.up)+' votes · '+(h.done?'solved'+(h.who?' by '+h.who:''):age(h))));t.style.display='block';t.style.left=Math.min(e.clientX+14,W-335)+'px';t.style.top=Math.min(e.clientY+14,H-110)+'px'}else t.style.display='none'};
+cv.onpointerup=cv.onpointercancel=e=>{pts.delete(e.pointerId);pinch=0;if(drag&&drag.m<5&&e.type==='pointerup'){const s=pick(e.clientX,e.clientY);open(s,!!s)}if(!pts.size)drag=null;cv.className=''};
+cv.onpointerleave=()=>{hover=null;$('tip').style.display='none';dirty=true};
+cv.addEventListener('wheel',e=>{e.preventDefault();idle=performance.now();tz=Math.max(.5,Math.min(14,tz*Math.exp(-e.deltaY*.0013)))},{passive:false});
+addEventListener('keydown',e=>{if(e.key==='Escape'){open(null);goal={x:0,y:0,z:0};tz=1}});
+apply();{const h=decodeURIComponent(location.hash.slice(1)),s=h&&S.find(s=>s.repo+'/'+s.num===h);if(s)open(s,true)}frame();
+</script></body></html>
