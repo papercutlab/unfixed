@@ -4,7 +4,7 @@
 
 [![Unfixed](docs/preview.png)](https://papercutlab.github.io/unfixed/)
 
-**[Open the map](https://papercutlab.github.io/unfixed/)**
+**[Open the map](https://papercutlab.github.io/unfixed/)** · [Watch the 24-second video](docs/unfixed.mp4) (computer voice)
 
 - **Size** is the number of 👍 votes.
 - **Color** is the waiting time, from blue (new) to red (10 years and more).
