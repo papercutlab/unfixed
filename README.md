@@ -42,6 +42,12 @@ _Updated 2026-12-21: 3,666 open issues with 100+ reactions in 1,177 projects, 21
 | 543 | [cmd/go: build: add -static flag](https://papercutlab.github.io/unfixed/#golang/go/26492) | golang/go |
 <!-- /week -->
 
+## The 15 most-wanted
+
+[![The 15 most-wanted open GitHub issues and how long they have waited](docs/top15.webp)](https://papercutlab.github.io/unfixed/)
+
+_Data from 2026-12-21. [Watch it with sound](docs/top15.mp4) (18 seconds, computer voice). The live numbers are on the [map](https://papercutlab.github.io/unfixed/)._
+
 ## What it is good for
 
 - **See what your users want most.** Open any project, for example [microsoft/vscode](https://papercutlab.github.io/unfixed/#microsoft/vscode), and get its most-wanted issues, how long they have waited and what was fixed lately. The link is made for sharing.
