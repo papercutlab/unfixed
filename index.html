@@ -2,7 +2,12 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Unfixed: a galaxy of problems still waiting for a fix</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2307080d'/%3E%3Cpath d='M16 3l3 10 10 3-10 3-3 10-3-10L3 16l10-3z' fill='%23ff9a62'/%3E%3C/svg%3E">
-<meta name="description" content="A galaxy of the most-wanted open GitHub issues. Green stars were solved recently.">
+<meta name="description" content="Explore the most-wanted open GitHub issues as a galaxy. See what is trending, where projects want help, and what finally got fixed.">
+<meta property="og:title" content="Unfixed: the most-wanted open GitHub issues">
+<meta property="og:description" content="A galaxy of 3,000+ open GitHub issues with 100+ reactions. Trending problems, help wanted, and fixes after years.">
+<meta property="og:image" content="https://papercutlab.github.io/unfixed/og.png">
+<meta property="og:url" content="https://papercutlab.github.io/unfixed/">
+<meta name="twitter:card" content="summary_large_image">
 <style>
 :root{color-scheme:dark;--bg:#07080d;--ink:#eceff6;--dim:#8d96a8;--line:#ffffff1c;--panel:#0e1119e8;--hot:#ff9a62;--ok:#5ff0b4}
 *{box-sizing:border-box;margin:0}
@@ -23,7 +28,7 @@ input{width:210px}input::placeholder{color:var(--dim)}
 button{cursor:pointer}button:hover{border-color:#ffffff50}button[aria-pressed=true]{background:var(--ink);color:#0b0d13}
 :focus-visible{outline:2px solid var(--hot);outline-offset:2px}
 aside{position:fixed;right:20px;top:20px;bottom:20px;width:350px;background:var(--panel);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;overflow:hidden}
-aside h2{font-size:15px;font-weight:600;padding:16px 18px 10px}
+aside h2{font-size:13px;font-weight:400;color:var(--dim);padding:10px 18px 8px}
 #list{overflow:auto;flex:1;padding:0 8px 8px;list-style:none}
 #list button{display:grid;grid-template-columns:52px 1fr;gap:10px;width:100%;text-align:left;background:none;border-color:transparent;padding:8px 10px}
 #list button:hover{background:#ffffff0d}
@@ -31,7 +36,17 @@ aside h2{font-size:15px;font-weight:600;padding:16px 18px 10px}
 .ok .n,.by{color:var(--ok)}
 .t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .r{color:var(--dim);font-size:13px;overflow-wrap:anywhere}
-#card{border-bottom:1px solid var(--line);padding:18px;display:none}
+#card{border-bottom:1px solid var(--line);padding:18px;display:none;position:relative}
+#card .x{position:absolute;right:10px;top:10px;padding:2px 9px;border-color:transparent;background:none;color:var(--dim);font-size:18px;line-height:1.4}
+#card .x:hover{color:var(--ink);background:#ffffff12}
+#card .row{display:flex;gap:8px;margin-top:8px}#card .row>*{flex:1;text-align:center;font-size:13px;padding:7px}
+#card .row a{color:var(--ink);text-decoration:none;border:1px solid var(--line);border-radius:9px}#card .row a:hover{border-color:#ffffff50}
+.note{font-size:13px;margin:-4px 0 12px;color:var(--dim)}.note b{color:var(--hot);font-weight:600}.note.help b{color:#9cc4ff}
+.tabs{display:flex;gap:4px;padding:12px 12px 0;flex-wrap:wrap}.tabs button{font-size:13px;padding:5px 10px;border-color:transparent;background:none;color:var(--dim)}
+.tabs button[aria-pressed=true]{background:#ffffff14;color:var(--ink);border-color:var(--line)}
+select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:8px 10px;max-width:170px}
+.more{width:calc(100% - 16px);margin:6px 8px 10px;color:var(--dim)}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:0 6px;border-radius:5px;margin-left:6px;vertical-align:1px;background:#9cc4ff26;color:#9cc4ff}
 #card.on{display:block}
 #card h3{font-size:18px;line-height:1.3;margin:4px 0 12px;overflow-wrap:anywhere;max-height:8em;overflow:auto}
 #card dl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
@@ -47,10 +62,11 @@ footer{background:#07080dcc;border-radius:9px;padding:6px 10px;margin-left:-10px
 <canvas id="c" aria-label="Map of open GitHub issues. The list next to it has the same content."></canvas>
 <header><div class="top"><h1>Unfixed</h1><a class="gh" href="https://github.com/papercutlab/unfixed" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 .3l2.4 4.9 5.3.8-3.9 3.8.9 5.3L8 12.6 3.3 15.1l.9-5.3L.3 6l5.3-.8z"/></svg>Star on GitHub</a></div><p id="sub"></p>
 <div class="tools"><input id="q" type="search" placeholder="Search project or problem" aria-label="Search project or problem">
-<button data-k="bug" aria-pressed="false">Bugs</button><button data-k="wish" aria-pressed="false">Wishes</button><button data-k="solved" aria-pressed="false">Solved</button></div></header>
-<aside><div id="card"></div><h2 id="lh"></h2><ul id="list"></ul></aside>
+<button data-k="bug" aria-pressed="false">Bugs</button><button data-k="wish" aria-pressed="false">Wishes</button><button data-k="help" aria-pressed="false" title="The project asks for help and nobody is assigned">Help wanted</button><button data-k="solved" aria-pressed="false">Solved</button>
+<select id="lg" aria-label="Language"></select></div></header>
+<aside><div id="card"></div><div class="tabs" id="tabs" role="group" aria-label="Sort the list"></div><h2 id="lh" aria-live="polite"></h2><ul id="list"></ul></aside>
 <div id="tip"></div>
-<footer>Each star is one open issue. Size: 👍 votes. Color: waiting time<span class="scale"></span>new to 10+ years<br><span class="by">Green: solved in the last <span id="days"></span> days.</span> Drag to turn, scroll to zoom, click a star.<br><span id="upd"></span> · <a href="https://github.com/papercutlab/unfixed">How it works</a></footer>
+<footer>Each star is one open issue. Size: reactions. Color: waiting time<span class="scale"></span>new to 10+ years<br><span class="by">Green: solved in the last <span id="days"></span> days.</span> Drag to turn, scroll to zoom, click a star.<br><span id="upd"></span> · <a href="https://github.com/papercutlab/unfixed">How it works</a></footer>
 <script src="data.js"></script>
 <script>
 const D=window.UNFIXED,$=id=>document.getElementById(id),cv=$('c'),g=cv.getContext('2d');
@@ -60,7 +76,7 @@ const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
 const gauss=()=>(rnd()+rnd()+rnd()+rnd()-2)/1.15;
 const lang={};D.repos.forEach(r=>lang[r[0]]={stars:r[1],lang:r[2]});
 const star=(a,done)=>({repo:a[0],num:a[1],title:a[2],up:a[3],com:a[4],made:a[5],kind:a[6],done:done?a[7]:null,who:done?a[8]:'',fix:done?a[9]:'',
-  age:((done?new Date(a[7]):now)-new Date(a[5]))/YEAR,low:(a[0]+' '+a[2]+(done?' '+a[8]:'')).toLowerCase()});
+  d7:done?null:a[7],d30:done?null:a[8],help:!done&&!!a[9],age:((done?new Date(a[7]):now)-new Date(a[5]))/YEAR,low:(a[0]+' '+a[2]+(done?' '+a[8]:'')).toLowerCase()});
 const O=D.issues.map(a=>star(a)),F=D.solved.map(a=>star(a,true)),S=O.concat(F);
 // projects along four spiral arms, the most wanted ones in the middle
 const P={};S.forEach(s=>{(P[s.repo]=P[s.repo]||{name:s.repo,sum:0,items:[]}).items.push(s);P[s.repo].sum+=s.up});
@@ -77,7 +93,7 @@ const glow=(()=>{const c=document.createElement('canvas');c.width=c.height=96;co
   r.addColorStop(0,'#fff');r.addColorStop(.1,'rgba(120,255,200,1)');r.addColorStop(.3,'rgba(70,235,165,.35)');r.addColorStop(1,'rgba(60,230,160,0)');x.fillStyle=r;x.fillRect(0,0,96,96);
   x.strokeStyle='rgba(150,255,212,.55)';x.lineWidth=2;x.beginPath();x.moveTo(48,6);x.lineTo(48,90);x.moveTo(6,48);x.lineTo(90,48);x.stroke();return c})();
 let clock=()=>performance.now();
-let W,H,dpr,yaw=.4,pitch=.62,zoom=1,tz=1,cx=0,cy=0,cz=0,goal=null,hover=null,sel=null,kind=null,term='',shown=S,drag=null,idle=0,dirty=true;
+let W,H,dpr,yaw=.4,pitch=.62,zoom=1,tz=1,cx=0,cy=0,cz=0,goal=null,hover=null,sel=null,kind=null,term='',lg='',proj=null,mode='want',limit=100,shown=S,drag=null,idle=0,dirty=true;
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function size(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;dirty=true}
 addEventListener('resize',size);size();
@@ -109,23 +125,54 @@ function draw(){
 }
 function pick(x,y){let b=null,bd=1e9;for(const s of shown){if(!s.vis)continue;const d=Math.hypot(s.sx-x,s.sy-y);if(d<Math.max(9,s.rad*.4)&&d<bd){bd=d;b=s}}return b}
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
-const age=s=>s.age<1?Math.max(1,Math.round(s.age*12))+' months':s.age.toFixed(1)+' years';
-function open(s,fly){sel=s;const c=$('card');c.replaceChildren();c.className=s?'on'+(s.done?' ok':''):'';dirty=true;if(!s){history.replaceState(null,'',location.pathname+location.search);return}
-  c.append(el('div','r',s.repo+(lang[s.repo].lang?' · '+lang[s.repo].lang:'')),el('h3','',s.title));
-  const dl=el('dl');[['Votes',fmt(s.up)],[s.done?'Solved after':'Waiting',age(s)],['Comments',fmt(s.com)],['Project stars',fmt(lang[s.repo].stars)]].forEach(([a,b])=>{const d=el('div');d.append(el('dt','',a),el('dd','',b));dl.append(d)});
-  const a=el('a','','Open on GitHub');a.href='https://github.com/'+s.repo+'/issues/'+s.num;a.target='_blank';a.rel='noopener';a.className='go';c.append(dl);
-  if(s.done){const b=el('p','by');b.append('Solved '+s.done);if(s.who){const u=el('a','',s.who);u.href='https://github.com/'+encodeURIComponent(s.who);u.target='_blank';u.rel='noopener';b.append(' by ',u)}if(s.fix){const u=el('a','','see the fix');u.href=s.fix;u.target='_blank';u.rel='noopener';b.append(' · ',u)}c.append(b)}
-  c.append(a);history.replaceState(null,'','#'+s.repo+'/'+s.num);
-  if(fly){goal={x:s.x,y:s.y,z:s.z};tz=Math.max(tz,3.2)}}
-function apply(){shown=S.filter(s=>(!kind||(kind==='solved'?s.done:!s.done&&s.kind===kind))&&(!term||s.low.includes(term)));
+const link=(t,href,c)=>{const a=el('a',c,t);a.href=href;a.target='_blank';a.rel='noopener';return a};
+const age=s=>{const d=Math.round(s.age*365.25);return d<45?Math.max(1,d)+(d<=1?' day':' days'):s.age<1?Math.round(s.age*12)+' months':s.age.toFixed(1)+' years'};
+const plus=n=>(n>0?'+':'')+fmt(n);
+const hasTrend=O.some(s=>s.d7!=null);
+function copyBtn(){const b=el('button','','Copy link');b.onclick=()=>{navigator.clipboard.writeText(location.href).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy link',1500)})};return b}
+function closeBtn(fn){const b=el('button','x','×');b.setAttribute('aria-label','Close');b.onclick=fn;return b}
+function setHash(h){history.replaceState(null,'',h?'#'+h:location.pathname+location.search)}
+function card(){const c=$('card');c.replaceChildren();dirty=true;const s=sel;
+  if(!s&&!proj){c.className='';setHash('');return}
+  if(!s){// project view
+    const p=P[proj],open=p.items.filter(x=>!x.done),done=p.items.filter(x=>x.done),info=lang[proj];
+    c.className='on';c.append(closeBtn(()=>{setProj(null)}),el('div','r',(info.lang||'Project')+' · '+fmt(info.stars)+' GitHub stars'),el('h3','',proj));
+    const dl=el('dl');[['Open issues',fmt(open.length)],['Reactions',fmt(open.reduce((a,x)=>a+x.up,0))],['Waited together',fmt(Math.round(open.reduce((a,x)=>a+x.age,0)))+' years'],['Solved, '+D.days+' days',fmt(done.length)]].forEach(([a,b])=>{const d=el('div');d.append(el('dt','',a),el('dd','',b));dl.append(d)});
+    c.append(dl);const t=open.reduce((a,x)=>a+(x.d7>0?x.d7:0),0);if(hasTrend&&t){const n=el('p','note');n.append(el('b','',plus(t)),' new reactions in the last 7 days');c.append(n)}
+    c.append(link('Open its issues on GitHub','https://github.com/'+proj+'/issues?q=is%3Aissue+is%3Aopen+sort%3Areactions-desc','go'));
+    const r=el('div','row');r.append(copyBtn(),link('How to contribute','https://github.com/'+proj+'/contribute'));c.append(r);setHash(proj);return}
+  c.className='on'+(s.done?' ok':'');
+  c.append(closeBtn(()=>{sel=null;card()}),el('div','r',s.repo+(lang[s.repo].lang?' · '+lang[s.repo].lang:'')),el('h3','',s.title));
+  const dl=el('dl');[['Reactions',fmt(s.up)],[s.done?'Solved after':'Waiting',age(s)],['Comments',fmt(s.com)],['Project stars',fmt(lang[s.repo].stars)]].forEach(([a,b])=>{const d=el('div');d.append(el('dt','',a),el('dd','',b));dl.append(d)});c.append(dl);
+  if(s.d7>0||s.d30>0){const n=el('p','note');n.append(el('b','',plus(s.d7||0)),' this week',...(s.d30!=null?[' · ',el('b','',plus(s.d30)),' in 30 days']:[]));c.append(n)}
+  if(s.help){const n=el('p','note help');n.append(el('b','','Help wanted:'),' the project asks for outside help and nobody is assigned yet.');c.append(n)}
+  if(s.done){const b=el('p','by');b.append('Solved '+s.done);if(s.who)b.append(' by ',link(s.who,'https://github.com/'+encodeURIComponent(s.who)));if(s.fix)b.append(' · ',link('see the fix',s.fix));c.append(b)}
+  c.append(link('Open on GitHub','https://github.com/'+s.repo+'/issues/'+s.num,'go'));
+  const r=el('div','row'),pb=el('button','','All of '+s.repo.split('/')[1]);pb.onclick=()=>setProj(s.repo,true);r.append(copyBtn(),pb);c.append(r);setHash(s.repo+'/'+s.num)}
+function open(s,fly){sel=s;card();if(s&&fly){goal={x:s.x,y:s.y,z:s.z};tz=Math.max(tz,3.2)}}
+function setProj(name,fly){proj=name;sel=null;if(name){mode=kind==='solved'?mode:'want';const p=P[name];goal={x:p.x,y:p.y,z:p.z};tz=Math.max(tz,2.6)}else{goal={x:0,y:0,z:0};tz=1}apply();card()}
+const MODES={open:[['want','Most wanted'],['trend','Trending'],['old','Oldest'],['proj','Projects']],solved:[['new','Newest'],['long','Longest wait']]};
+function apply(){shown=S.filter(s=>(!proj||s.repo===proj)&&(!lg||lang[s.repo].lang===lg)&&(!kind||(kind==='solved'?s.done:kind==='help'?s.help:!s.done&&s.kind===kind))&&(!term||s.low.includes(term)));
   const on=new Set(shown.map(s=>s.repo));repos.forEach(p=>p.on=on.has(p.name));
-  if(sel&&!shown.includes(sel))open(null);hover=null;
-  const rows=kind||term?shown:O;$('list').className=kind==='solved'?'ok':'';
-  $('lh').textContent=shown.length?(term||kind?kind==='solved'?fmt(shown.length)+' solved, newest first':fmt(shown.length)+(shown.length===1?' match':' matches, most wanted first'):'Most wanted fixes'):'Nothing matches. Try another word.';
-  $('list').replaceChildren(...(kind==='solved'?rows:[...rows].sort((a,b)=>b.up-a.up)).slice(0,100).map(s=>{const li=el('li'),b=el('button'),d=el('div');d.append(el('div','t',s.title),el('div','r',s.repo+' · '+(s.done?'solved '+s.done+(s.who?' by '+s.who:''):age(s))));b.append(el('span','n',fmt(s.up)),d);b.onclick=()=>open(s,true);li.append(b);return li}));$('list').scrollTop=0;dirty=true}
-$('sub').innerHTML='';{const years=O.reduce((a,s)=>a+s.age,0),p=$('sub');p.append(el('b','',fmt(O.length)),' open bugs and wishes in ',el('b','',fmt(new Set(O.map(s=>s.repo)).size)),' projects. Together they have waited ',el('b','',fmt(Math.round(years))+' years'),' for a fix. ',el('span','by',fmt(F.length)+' were solved in the last '+D.days+' days.'));$('days').textContent=D.days;$('upd').textContent='Data from '+D.date}
-$('q').oninput=e=>{term=e.target.value.trim().toLowerCase();apply()};
-document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{kind=kind===b.dataset.k?null:b.dataset.k;document.querySelectorAll('[data-k]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===kind));apply()});
+  if(sel&&!shown.includes(sel)){sel=null;card()}hover=null;
+  const ms=MODES[kind==='solved'?'solved':'open'].filter(m=>!(proj&&m[0]==='proj'));if(!ms.some(m=>m[0]===mode))mode=ms[0][0];
+  $('tabs').replaceChildren(...ms.map(([k,t])=>{const b=el('button','',t);b.setAttribute('aria-pressed',k===mode);b.onclick=()=>{mode=k;limit=100;apply()};return b}));
+  const pool=shown.filter(s=>kind==='solved'?s.done:!s.done),L=$('list');L.className=kind==='solved'?'ok':'';let rows,head;
+  if(mode==='proj'){const g={};pool.forEach(s=>{const q=g[s.repo]=g[s.repo]||{name:s.repo,n:0,up:0,old:0};q.n++;q.up+=s.up;q.old=Math.max(q.old,s.age)});
+    rows=Object.values(g).sort((a,b)=>b.up-a.up);head=fmt(rows.length)+' projects, most reactions first';
+    L.replaceChildren(...rows.slice(0,limit).map(q=>{const li=el('li'),b=el('button'),d=el('div');d.append(el('div','t',q.name),el('div','r',fmt(q.up)+' reactions · oldest '+q.old.toFixed(1)+' years'));b.append(el('span','n',fmt(q.n)),d);b.title=q.n+' open issues';b.onclick=()=>setProj(q.name,true);li.append(b);return li}))}
+  else{const by={want:(a,b)=>b.up-a.up,old:(a,b)=>b.age-a.age,trend:(a,b)=>b.d7-a.d7||b.up-a.up,new:(a,b)=>a.done<b.done?1:a.done>b.done?-1:b.up-a.up,long:(a,b)=>b.age-a.age}[mode];
+    rows=(mode==='trend'?pool.filter(s=>s.d7>0):pool).slice().sort(by);
+    head=!rows.length?(mode==='trend'&&!hasTrend?'Trending needs a week of data.':'Nothing matches. Try another word.'):
+      fmt(rows.length)+' '+{want:'issues, most reactions first',old:'issues, longest wait first',trend:'issues gained reactions in the last 7 days',new:'solved, newest first',long:'solved, longest wait first'}[mode];
+    L.replaceChildren(...rows.slice(0,limit).map(s=>{const li=el('li'),b=el('button'),d=el('div'),sub=el('div','r',s.repo+' · '+(mode==='trend'?fmt(s.up)+' reactions':s.done?(mode==='long'?'fixed after '+age(s):'solved '+s.done)+(s.who?' by '+s.who:''):age(s)));
+      if(s.help)sub.append(el('span','tag','help wanted'));d.append(el('div','t',s.title),sub);b.append(el('span','n',mode==='trend'?plus(s.d7):fmt(s.up)),d);b.onclick=()=>open(s,true);li.append(b);return li}))}
+  if(rows.length>limit){const m=el('button','more','Show '+fmt(Math.min(100,rows.length-limit))+' more of '+fmt(rows.length-limit));m.onclick=()=>{limit+=100;const y=L.scrollTop;apply();L.scrollTop=y};L.append(m)}
+  $('lh').textContent=head;if(limit===100)L.scrollTop=0;dirty=true}
+{const years=O.reduce((a,s)=>a+s.age,0),p=$('sub');p.append(el('b','',fmt(O.length)),' open bugs and wishes in ',el('b','',fmt(new Set(O.map(s=>s.repo)).size)),' projects. Together they have waited ',el('b','',fmt(Math.round(years))+' years'),' for a fix. ',el('span','by',fmt(F.length)+' were solved in the last '+D.days+' days.'));$('days').textContent=D.days;$('upd').textContent='Data from '+D.date}
+{const c={};O.forEach(s=>{const l=lang[s.repo].lang;if(l)c[l]=(c[l]||0)+1});const sel=$('lg');sel.append(new Option('All languages',''),...Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,24).map(([l,n])=>new Option(l+' ('+n+')',l)));sel.onchange=()=>{lg=sel.value;limit=100;apply()}}
+$('q').oninput=e=>{term=e.target.value.trim().toLowerCase();limit=100;apply()};
+document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{kind=kind===b.dataset.k?null:b.dataset.k;limit=100;document.querySelectorAll('[data-k]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===kind));apply()});
 const pts=new Map();let pinch=0;
 cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,e);drag={x:e.clientX,y:e.clientY,m:0};idle=performance.now();$('tip').style.display='none'};
 cv.onpointermove=e=>{idle=performance.now();
@@ -133,10 +180,17 @@ cv.onpointermove=e=>{idle=performance.now();
     if(pts.size===2){const[a,b]=[...pts.values()],d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);if(pinch)tz=Math.max(.5,Math.min(14,tz*d/pinch));pinch=d;drag.m=99;return}
     const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.m+=Math.abs(dx)+Math.abs(dy);yaw-=dx*.004;pitch=Math.max(.05,Math.min(1.5,pitch+dy*.004));drag.x=e.clientX;drag.y=e.clientY;cv.className='drag';dirty=true;return}
   const h=pick(e.clientX,e.clientY);if(h!==hover){hover=h;dirty=true}cv.className=h?'hit':'';const t=$('tip');
-  if(h){t.replaceChildren(el('div','',h.title),el('div','r',h.repo+' · '+fmt(h.up)+' votes · '+(h.done?'solved'+(h.who?' by '+h.who:''):age(h))));t.style.display='block';t.style.left=Math.min(e.clientX+14,W-335)+'px';t.style.top=Math.min(e.clientY+14,H-110)+'px'}else t.style.display='none'};
-cv.onpointerup=cv.onpointercancel=e=>{pts.delete(e.pointerId);pinch=0;if(drag&&drag.m<5&&e.type==='pointerup'){const s=pick(e.clientX,e.clientY);open(s,!!s)}if(!pts.size)drag=null;cv.className=''};
+  if(h){t.replaceChildren(el('div','',h.title),el('div','r',h.repo+' · '+fmt(h.up)+' reactions · '+(h.done?'solved'+(h.who?' by '+h.who:''):age(h)+(h.d7>0?' · '+plus(h.d7)+' this week':''))));t.style.display='block';t.style.left=Math.min(e.clientX+14,W-335)+'px';t.style.top=Math.min(e.clientY+14,H-110)+'px'}else t.style.display='none'};
+cv.onpointerup=cv.onpointercancel=e=>{pts.delete(e.pointerId);pinch=0;if(drag&&drag.m<5&&e.type==='pointerup'){const s=pick(e.clientX,e.clientY);if(s)open(s,true);else if(sel){sel=null;card()}}if(!pts.size)drag=null;cv.className=''};
 cv.onpointerleave=()=>{hover=null;$('tip').style.display='none';dirty=true};
 cv.addEventListener('wheel',e=>{e.preventDefault();idle=performance.now();tz=Math.max(.5,Math.min(14,tz*Math.exp(-e.deltaY*.0013)))},{passive:false});
-addEventListener('keydown',e=>{if(e.key==='Escape'){open(null);goal={x:0,y:0,z:0};tz=1}});
-apply();{const h=decodeURIComponent(location.hash.slice(1)),s=h&&S.find(s=>s.repo+'/'+s.num===h);if(s)open(s,true)}frame();
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(sel){sel=null;card()}else if(proj)setProj(null);else{goal={x:0,y:0,z:0};tz=1}});
+function route(){const h=decodeURIComponent(location.hash.slice(1)),m=h.match(/^([\w.-]+\/[\w.-]+?)(?:\/(\d+))?$/);if(!m||!P[m[1]])return;
+  if(m[2]){const s=S.find(s=>s.repo===m[1]&&s.num===+m[2]);if(!s)return;if(!shown.includes(s)){kind=null;term='';lg='';proj=null;$('q').value='';$('lg').value='';document.querySelectorAll('[data-k]').forEach(x=>x.setAttribute('aria-pressed',false));apply()}open(s,true)}
+  else setProj(m[1],true)}
+addEventListener('hashchange',route);
+{const u=new URLSearchParams(location.search),k=u.get('show'),m=u.get('sort'),l=u.get('lang'),q=u.get('q');
+  if(['bug','wish','help','solved'].includes(k)){kind=k;document.querySelectorAll('[data-k]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===kind))}
+  if(m)mode=m;if(l&&[...$('lg').options].some(o=>o.value===l)){lg=l;$('lg').value=l}if(q){term=q.toLowerCase();$('q').value=q}}
+apply();route();frame();
 </script></body></html>

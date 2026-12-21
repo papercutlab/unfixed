@@ -2,6 +2,8 @@
 
 Usage: python collect.py [min_reactions] [path_to_gh]
 Uses only the official GitHub API through the GitHub CLI (gh must be logged in).
+hist.json keeps the daily reaction counts of the last 35 days, for "Trending".
+Days it does not know yet are rebuilt from the times of the latest 100 reactions.
 """
 import datetime
 import json
@@ -13,6 +15,7 @@ from pathlib import Path
 
 MIN = int(sys.argv[1]) if len(sys.argv) > 1 else 100
 GH = sys.argv[2] if len(sys.argv) > 2 else "gh"
+KEEP_DAYS = 35
 HERE = Path(__file__).resolve().parent
 TODAY = datetime.datetime.now(datetime.timezone.utc).date()
 SOLVED_DAYS = 90
@@ -22,7 +25,7 @@ QUERY = """query($q:String!,$after:String){
  search(query:$q,type:ISSUE,first:50,after:$after){
   issueCount pageInfo{hasNextPage endCursor}
   nodes{... on Issue{number title url createdAt closedAt issueType{name}
-   comments{totalCount} up:reactions(content:THUMBS_UP){totalCount}
+   comments{totalCount} all:reactions{totalCount} assignees{totalCount} reactions(last:100){nodes{createdAt}}
    labels(first:10){nodes{name}}
    repository{nameWithOwner stargazerCount isArchived primaryLanguage{name}}
    timelineItems(last:1,itemTypes:[CLOSED_EVENT]){nodes{... on ClosedEvent{closer{__typename
@@ -34,6 +37,9 @@ NOISE = re.compile(r"blog|interview|awesome|reactions$|daily-question|git-github
                    r"|hello-world|claudes-c-compiler|roadmap$|^monyhar/", re.I)
 NOISE_TITLE = re.compile(r"\broadmap\b|happy new year|^endorse:|is here!|known malicious actor|development pause|^\[?announcements?\b|your blogs here", re.I)
 SKIP = {l.strip() for l in (HERE / "skip.txt").read_text(encoding="utf-8").splitlines() if l.strip() and l[0] != "#"}
+
+
+HELP = re.compile(r"help.?wanted|good.?first|contributions?.?welcome|up.?for.?grabs|accepting.?(prs|pull)|pr.?welcome|hacktoberfest", re.I)
 
 
 def call(q, after=None):
@@ -117,15 +123,71 @@ def keep(i):
 def row(i):
     r = i["repository"]
     repos.setdefault(r["nameWithOwner"], [r["nameWithOwner"], r["stargazerCount"], (r["primaryLanguage"] or {}).get("name", "")])
-    return [r["nameWithOwner"], i["number"], i["title"], i["up"]["totalCount"], i["comments"]["totalCount"],
+    return [r["nameWithOwner"], i["number"], i["title"], i["all"]["totalCount"], i["comments"]["totalCount"],
             i["createdAt"][:10], kind(i)]
 
 
+def key(i):
+    return f"{i['repository']['nameWithOwner']}#{i['number']}"
+
+
+def helpable(i):
+    """The project asks for outside help on it, and nobody has taken it yet."""
+    return int(not i["assignees"]["totalCount"] and any(HELP.search(x["name"]) for x in i["labels"]["nodes"]))
+
+
+def load_history():
+    f = HERE / "hist.json"
+    if f.exists():
+        try:
+            return json.loads(f.read_text(encoding="utf-8"))
+        except ValueError:
+            pass
+    return {"start": TODAY.isoformat(), "rows": {}}
+
+
+def seed_counts(i, days):
+    """Count of reactions at the end of each past day, from the times of the latest 100 reactions."""
+    total = i["all"]["totalCount"]
+    times = sorted(x["createdAt"][:10] for x in i["reactions"]["nodes"])
+    full = len(times) >= total
+    out = []
+    for d in days:
+        later = sum(t > d for t in times)
+        known = full or (times and times[0] <= d)
+        out.append(total - later if known else None)
+    return out
+
+
 still_open, closed, repos = {}, {}, {}
+hist = load_history()
 collect("is:open", MIN, None, still_open)
 since = (TODAY - datetime.timedelta(days=SOLVED_DAYS)).isoformat()
 collect(f"is:closed reason:completed closed:>={since}", MIN, None, closed)
-issues = sorted((row(i) for i in still_open.values() if keep(i)), key=lambda x: -x[3])
+kept = [i for i in still_open.values() if keep(i)]
+
+# history: one column per day, oldest first
+start = datetime.date.fromisoformat(hist["start"])
+first = TODAY - datetime.timedelta(days=KEEP_DAYS - 1)
+days = [(first + datetime.timedelta(days=n)).isoformat() for n in range((TODAY - first).days + 1)]
+rows = {}
+for i in kept:
+    k = key(i)
+    old = hist["rows"].get(k, [])
+    shift = (first - start).days
+    vals = [old[n + shift] if 0 <= n + shift < len(old) else None for n in range(len(days) - 1)]
+    if None in vals:
+        vals = [v if v is not None else s for v, s in zip(vals, seed_counts(i, days[:-1]))]
+    rows[k] = vals + [i["all"]["totalCount"]]
+hist = {"start": first.isoformat(), "rows": rows}
+
+
+def gain(k, back):
+    v = rows[k]
+    return v[-1] - v[-1 - back] if len(v) > back and v[-1 - back] is not None else None
+
+
+issues = sorted((row(i) + [gain(key(i), 7), gain(key(i), 30), helpable(i)] for i in kept), key=lambda x: -x[3])
 solved = sorted((row(i) + [i["closedAt"][:10], *solver(i)] for i in closed.values() if keep(i)), key=lambda x: x[7], reverse=True)
 
 target = HERE / "data.js"
@@ -136,5 +198,7 @@ if target.exists():
 data = {"date": TODAY.isoformat(), "min": MIN, "days": SOLVED_DAYS, "repos": list(repos.values()), "issues": issues, "solved": solved}
 text = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
 target.write_text("window.UNFIXED=" + text + ";\n", encoding="utf-8", newline="\n")
+(HERE / "hist.json").write_text(json.dumps(hist, separators=(",", ":")), encoding="utf-8", newline="\n")
 kinds = {k: sum(x[6] == k for x in issues) for k in ("bug", "wish", "other")}
+print(f"history {len(days)} days, trending known for {sum(x[7] is not None for x in issues)}, help wanted {sum(x[9] for x in issues)}")
 print(f"open {len(issues)} {kinds}, solved {len(solved)}, with a known solver {sum(bool(x[8]) for x in solved)}, projects {len(repos)}")
