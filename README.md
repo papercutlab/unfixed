@@ -13,7 +13,7 @@ Every star is a real open GitHub issue that at least 100 people reacted to. Bigg
 ## This week
 
 <!-- week -->
-_Updated 2026-12-21: 3,667 open issues with 100+ reactions in 1,178 projects, 213 solved in the last 90 days._
+_Updated 2026-12-21: 3,666 open issues with 100+ reactions in 1,177 projects, 214 solved in the last 90 days._
 
 **Rising fastest** (new reactions in 7 days)
 
